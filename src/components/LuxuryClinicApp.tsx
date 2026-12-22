@@ -4,14 +4,22 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
-import { Calendar, MessageCircle, Moon, ShieldCheck, Star, Sun } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Calendar,
+  MessageCircle,
+  Moon,
+  ShieldCheck,
+  Star,
+  Sun
+} from "lucide-react";
 import {
   assetPath,
   clinicConfig,
   type ComplianceRegion,
   type CurrencyCode
 } from "@/config/site.config";
-import { BeforeAfterSlider } from "./BeforeAfterSlider";
 import { BookingDrawer } from "./BookingDrawer";
 import { DoctorBioDrawer } from "./DoctorBioDrawer";
 
@@ -19,46 +27,25 @@ export function LuxuryClinicApp() {
   const [theme, setTheme] = useState<"day" | "night">("day");
   const [region, setRegion] = useState<ComplianceRegion>(clinicConfig.defaultRegion);
   const [currency, setCurrency] = useState<CurrencyCode>(clinicConfig.defaultCurrency);
-  const [selectedConcernId, setSelectedConcernId] = useState<string>(
-    clinicConfig.concerns[0]?.id ?? "pigmentation"
-  );
+  const [activeZoneId, setActiveZoneId] = useState<string>(clinicConfig.zones[2]?.id ?? "cheeks");
+  const [techIndex, setTechIndex] = useState<number>(0);
   const [bookingOpen, setBookingOpen] = useState(false);
   const [doctorOpen, setDoctorOpen] = useState(false);
-  const [clockText, setClockText] = useState("");
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   const meta = clinicConfig.regionMeta[region];
   const leadDoctor = clinicConfig.doctors[0] ?? null;
-  const activeConcern = useMemo(
-    () => clinicConfig.concerns.find((c) => c.id === selectedConcernId) ?? clinicConfig.concerns[0],
-    [selectedConcernId]
+  const activeZone = useMemo(
+    () => clinicConfig.zones.find((z) => z.id === activeZoneId) ?? clinicConfig.zones[0],
+    [activeZoneId]
   );
+  const activeTech = clinicConfig.technologies[techIndex] ?? clinicConfig.technologies[0];
 
   useEffect(() => {
     const initial = document.documentElement.getAttribute("data-theme");
     if (initial === "night" || initial === "day") setTheme(initial);
   }, []);
 
-  useEffect(() => {
-    const tick = () => {
-      try {
-        const t = new Intl.DateTimeFormat("en-GB", {
-          timeZone: meta.timeZone,
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false
-        }).format(new Date());
-        setClockText(`${meta.cityCode} ${t} ${meta.timeZoneLabel}`);
-      } catch {
-        setClockText(`${meta.cityCode} ${meta.timeZoneLabel}`);
-      }
-    };
-    tick();
-    const id = window.setInterval(tick, 30_000);
-    return () => window.clearInterval(id);
-  }, [meta.cityCode, meta.timeZone, meta.timeZoneLabel]);
-
-  // Single-RAF Lenis + GSAP ScrollTrigger cleanup
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     gsap.registerPlugin(ScrollTrigger);
@@ -69,14 +56,14 @@ export function LuxuryClinicApp() {
     gsap.ticker.lagSmoothing(0);
 
     const ctx = gsap.context(() => {
-      gsap.from(".clinic-reveal", {
+      gsap.from(".soft-reveal", {
         y: 18,
         opacity: 0,
-        duration: 0.68,
+        duration: 0.72,
         ease: "power3.out",
-        stagger: 0.07,
+        stagger: 0.08,
         clearProps: "transform,opacity",
-        scrollTrigger: { trigger: "#concerns", start: "top 85%", once: true }
+        scrollTrigger: { trigger: "#treatments", start: "top 85%", once: true }
       });
     }, rootRef);
 
@@ -103,206 +90,134 @@ export function LuxuryClinicApp() {
     setCurrency(clinicConfig.regionMeta[next].defaultCurrency);
   };
 
+  const stepTech = (dir: -1 | 1) => {
+    const n = clinicConfig.technologies.length;
+    setTechIndex((prev) => (prev + dir + n) % n);
+  };
+
   const quickWaUrl = `https://wa.me/${meta.whatsappNumber}?text=${encodeURIComponent(
-    `Hello ${clinicConfig.clinicName} (${meta.cityCode}),\nI would like to schedule a private consultation regarding ${activeConcern?.label ?? "skin care"}.`
+    `Hello ${clinicConfig.clinicName} (${meta.cityCode}),\nI would like to book a private consultation regarding ${activeZone?.label ?? "skin care"}.`
   )}`;
 
   return (
     <div ref={rootRef} id="top">
+      {/* 81px Translucent Editorial Header (pure wordmark, no monogram box) */}
       <header className="site-header">
         <div className="shell header-inner">
-          <a href="#top" className="brand-mark" aria-label={clinicConfig.clinicName}>
-            <span className="brand-mono" aria-hidden="true">
-              {clinicConfig.monogram}
-            </span>
-            <span>{clinicConfig.clinicName}</span>
+          <a href="#top" className="wordmark">
+            {clinicConfig.clinicName}
           </a>
 
-          <div className="header-right">
-            <nav className="header-nav" aria-label="Primary navigation">
-              <a href="#doctor">Doctor</a>
-              <a href="#concerns">Treatments</a>
-              <a href="#journey">Journey</a>
-              <a href="#reviews">Reviews</a>
-            </nav>
+          <nav className="header-nav" aria-label="Primary navigation">
+            <a href="#treatments">Treatments</a>
+            <a href="#technology">Technology</a>
+            <a href="#doctor">Doctor</a>
+          </nav>
 
+          <div className="header-actions">
             <label htmlFor="region-switcher" className="sr-only">
               Compliance region
             </label>
             <select
               id="region-switcher"
-              className="control-select"
+              className="pill-select"
               value={region}
               onChange={(e) => handleRegionChange(e.target.value as ComplianceRegion)}
             >
-              <option value="KERALA">IN / KSMC</option>
-              <option value="DHA_DUBAI">DXB / DHA</option>
-              <option value="UK_ASA">UK / ASA</option>
+              <option value="KERALA">IN · KSMC</option>
+              <option value="DHA_DUBAI">DXB · DHA</option>
+              <option value="UK_ASA">UK · ASA</option>
             </select>
 
             <button
               type="button"
-              className="icon-btn"
+              className="pill-btn-soft"
               onClick={toggleTheme}
-              aria-label={theme === "day" ? "Switch to evening mode" : "Switch to daylight mode"}
+              aria-label={theme === "day" ? "Switch to Velvet Obsidian mode" : "Switch to Porcelain mode"}
+              style={{ padding: "8px 12px" }}
             >
-              {theme === "day" ? <Moon size={13} aria-hidden="true" /> : <Sun size={13} aria-hidden="true" />}
-              <span className="desktop-only">{theme === "day" ? "Night" : "Day"}</span>
+              {theme === "day" ? <Moon size={15} aria-hidden="true" /> : <Sun size={15} aria-hidden="true" />}
             </button>
 
             <button
               type="button"
-              className="btn-primary desktop-only"
-              style={{ minHeight: 36, padding: "6px 14px", fontSize: "0.78rem" }}
+              className="pill-btn desktop-only"
+              style={{ minHeight: 40, padding: "8px 20px", fontSize: "0.82rem" }}
               onClick={() => setBookingOpen(true)}
             >
-              Book Slot
+              Book Consultation
             </button>
           </div>
         </div>
       </header>
 
-      <div className="disclosure-bar" role="note">
-        <div className="shell" style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+      <div className="compliance-ribbon" role="note">
+        <div className="shell compliance-inner">
           <span>{meta.disclosureBanner}</span>
-          <span className="mono desktop-only">{clockText || `${meta.cityCode} ${meta.timeZoneLabel}`}</span>
+          <span className="desktop-only tabular" style={{ fontWeight: 500 }}>
+            {meta.clinicAddress}
+          </span>
         </div>
       </div>
 
       <main>
-        {/* Trust-First Asymmetric Hero */}
+        {/* LYEV-Inspired Editorial Portrait Arch Hero */}
         <section className="shell hero-section">
-          <div className="hero-grid">
+          <div className="hero-stage">
             <div>
-              <h1 className="hero-title">{clinicConfig.heroHeadline}</h1>
-              <p className="hero-subline">{clinicConfig.heroSubline}</p>
-
-              <div className="hero-meta-line">
-                {leadDoctor && (
-                  <span>
-                    <strong>{leadDoctor.name}</strong>, {leadDoctor.credentials}
-                  </span>
-                )}
-                <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                  <Star size={14} fill="currentColor" aria-hidden="true" />
-                  <strong className="tabular">{clinicConfig.ratingAggregate}</strong>
-                  <span style={{ color: "var(--muted)" }}>({clinicConfig.reviewCount})</span>
-                </span>
-              </div>
+              <span className="eyebrow">{clinicConfig.tagline}</span>
+              <h1 className="hero-title">
+                {clinicConfig.heroTitleLead}
+                <br />
+                <em>{clinicConfig.heroTitleItalic}</em>
+              </h1>
+              <p className="hero-copy">{clinicConfig.heroSubline}</p>
 
               <div className="hero-cta-row">
-                <button type="button" className="btn-primary" onClick={() => setBookingOpen(true)}>
+                <button type="button" className="pill-btn" onClick={() => setBookingOpen(true)}>
                   <Calendar size={15} aria-hidden="true" />
                   <span>Book Consultation</span>
                 </button>
-                <a href={quickWaUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost">
-                  <MessageCircle size={15} aria-hidden="true" />
-                  <span>WhatsApp Concierge</span>
+                <a href="#treatments" className="text-link">
+                  Explore treatments
                 </a>
+              </div>
+
+              <div className="hero-trust-row">
+                <span className="sage-pill">
+                  <Star size={13} fill="currentColor" aria-hidden="true" />
+                  <span className="tabular">{clinicConfig.ratingAggregate}</span>
+                  <span>({clinicConfig.reviewCount})</span>
+                </span>
+                {leadDoctor && <span>Led by {leadDoctor.name}, MD</span>}
               </div>
             </div>
 
-            <div className="hero-media-frame">
+            <div className="arch-frame">
               <img
                 src={assetPath(clinicConfig.heroImage)}
                 alt={clinicConfig.heroImageAlt}
-                width={1344}
-                height={756}
+                width={960}
+                height={1200}
                 loading="eager"
                 decoding="sync"
                 fetchPriority="high"
-                className="hero-media-img hero-media-day"
-              />
-              <img
-                src={assetPath(clinicConfig.heroImageNight)}
-                alt={`${clinicConfig.heroImageAlt} in evening light`}
-                width={1344}
-                height={756}
-                loading="eager"
-                decoding="async"
-                className="hero-media-img hero-media-night"
-                aria-hidden="true"
+                className="arch-img"
               />
             </div>
           </div>
         </section>
 
-        {/* Doctor Governance Strip */}
-        {leadDoctor && (
-          <section id="doctor" className="section-block">
-            <div className="shell">
-              <span className="mono" style={{ color: "var(--muted)" }}>
-                Medical Leadership / {meta.label}
-              </span>
-              <h2 className="section-title" style={{ marginBottom: 24 }}>
-                Physician-led clinical governance.
-              </h2>
-
-              <div className="doctor-strip">
-                <img
-                  src={assetPath(leadDoctor.portrait)}
-                  alt={leadDoctor.name}
-                  width={720}
-                  height={960}
-                  loading="eager"
-                  decoding="async"
-                  className="doctor-portrait"
-                />
-                <div>
-                  <h3 className="display" style={{ fontSize: "1.95rem", margin: 0 }}>
-                    {leadDoctor.name}
-                  </h3>
-                  <p style={{ margin: "4px 0 0", color: "var(--muted)" }}>{leadDoctor.role}</p>
-                  <p className="mono" style={{ margin: "12px 0", color: "var(--accent)" }}>
-                    {leadDoctor.licenseByRegion[region]}
-                  </p>
-                  <p style={{ margin: "0 0 18px", maxWidth: "56ch", fontSize: "0.96rem" }}>
-                    {leadDoctor.philosophy}
-                  </p>
-                  <div className="hero-cta-row" style={{ marginTop: 0 }}>
-                    <button type="button" className="btn-ghost" onClick={() => setDoctorOpen(true)}>
-                      View full credentials
-                    </button>
-                    <button type="button" className="btn-primary" onClick={() => setBookingOpen(true)}>
-                      Consult with {leadDoctor.name}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="device-list">
-                  <span className="mono" style={{ color: "var(--muted)", marginBottom: 4 }}>
-                    Registered Technology
-                  </span>
-                  {clinicConfig.devicePartners.map((d) => (
-                    <span
-                      key={d}
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 8,
-                        fontSize: "0.86rem"
-                      }}
-                    >
-                      <ShieldCheck size={14} style={{ color: "var(--accent)", flexShrink: 0 }} aria-hidden="true" />
-                      <span>{d}</span>
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* Interactive Concern-to-Treatment Selector + Downtime Rail */}
-        {activeConcern && (
-          <section id="concerns" className="section-block">
+        {/* LYEV-Inspired Interactive 1-7 Facial & Smile Zone Explorer */}
+        {activeZone && (
+          <section id="treatments" className="section-block">
             <div className="shell">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16 }}>
                 <div>
-                  <span className="mono" style={{ color: "var(--muted)" }}>
-                    Protocol Explorer / {currency}
-                  </span>
-                  <h2 className="section-title">Select your primary concern.</h2>
+                  <span className="eyebrow">Interactive Consultation</span>
+                  <h2 className="section-title">
+                    What would you like to <em>highlight?</em>
+                  </h2>
                 </div>
 
                 <div style={{ display: "flex", gap: 6 }} role="group" aria-label="Currency selector">
@@ -310,14 +225,10 @@ export function LuxuryClinicApp() {
                     <button
                       key={code}
                       type="button"
-                      className="control-select"
+                      className="zone-chip"
                       aria-pressed={currency === code}
                       onClick={() => setCurrency(code)}
-                      style={
-                        currency === code
-                          ? { background: "var(--ink)", color: "var(--bg)", borderColor: "var(--ink)" }
-                          : undefined
-                      }
+                      style={currency !== code ? { background: "var(--surface)" } : undefined}
                     >
                       {code}
                     </button>
@@ -325,172 +236,273 @@ export function LuxuryClinicApp() {
                 </div>
               </div>
 
-              <div className="concern-tabs" role="group" aria-label="Skin, hair, and dental concerns">
-                {clinicConfig.concerns.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    className="concern-btn"
-                    aria-pressed={selectedConcernId === c.id}
-                    onClick={() => setSelectedConcernId(c.id)}
+              <div className="zone-layout soft-reveal">
+                <div className="zone-map-card">
+                  <svg
+                    viewBox="0 0 300 320"
+                    className="zone-svg"
+                    role="img"
+                    aria-label="Interactive facial and smile consultation zones 1 through 7"
                   >
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="protocol-panel clinic-reveal">
-                <div>
-                  <span className="mono" style={{ color: "var(--accent)" }}>
-                    {activeConcern.devicePartner[region]}
+                    <path
+                      d="M150 28 C96 28 66 78 68 144 C70 210 104 268 150 280 C196 268 230 210 232 144 C234 78 204 28 150 28 Z"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeOpacity="0.28"
+                      strokeWidth="1.5"
+                    />
+                    <path
+                      d="M104 126 Q118 118 132 126 M168 126 Q182 118 196 126"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeOpacity="0.26"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M150 128 L146 168 Q150 174 156 170"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeOpacity="0.22"
+                      strokeWidth="1.2"
+                      strokeLinecap="round"
+                    />
+                    <path
+                      d="M128 204 Q150 216 172 204"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeOpacity="0.28"
+                      strokeWidth="1.4"
+                      strokeLinecap="round"
+                    />
+                    {clinicConfig.zones.map((z) => {
+                      const active = z.id === activeZone.id;
+                      return (
+                        <g
+                          key={z.id}
+                          style={{ cursor: "pointer" }}
+                          onClick={() => setActiveZoneId(z.id)}
+                          role="button"
+                          tabIndex={0}
+                          aria-label={`Zone ${z.number}: ${z.label}`}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              e.preventDefault();
+                              setActiveZoneId(z.id);
+                            }
+                          }}
+                        >
+                          <circle
+                            cx={z.pinX}
+                            cy={z.pinY}
+                            r={active ? 16 : 13}
+                            fill={active ? "var(--accent)" : "var(--bg)"}
+                            stroke="var(--accent)"
+                            strokeWidth="1.5"
+                          />
+                          <text
+                            x={z.pinX}
+                            y={z.pinY + 4}
+                            textAnchor="middle"
+                            fontSize="12"
+                            fontWeight="600"
+                            fill={active ? "var(--accent-ink)" : "var(--ink)"}
+                          >
+                            {z.number}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </svg>
+                  <span style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
+                    Select a pin to preview recovery timing &amp; indicative fee.
                   </span>
-                  <h3 className="display" style={{ fontSize: "clamp(1.7rem, 2.8vw, 2.4rem)", margin: "8px 0 12px" }}>
-                    {activeConcern.protocolName[region]}
-                  </h3>
-                  <p style={{ margin: 0, color: "var(--muted)", maxWidth: "54ch" }}>
-                    {activeConcern.summary[region]}
-                  </p>
+                </div>
 
-                  <div className="metrics-grid tabular">
+                <div className="zone-detail-card">
+                  <div className="zone-chips" role="group" aria-label="Treatment zones">
+                    {clinicConfig.zones.map((z) => (
+                      <button
+                        key={z.id}
+                        type="button"
+                        className="zone-chip"
+                        aria-pressed={activeZone.id === z.id}
+                        onClick={() => setActiveZoneId(z.id)}
+                      >
+                        {z.number}. {z.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div>
+                    <span className="sage-pill">{meta.label}</span>
+                    <h3 className="display" style={{ fontSize: "clamp(1.9rem, 3vw, 2.6rem)", margin: "12px 0 8px" }}>
+                      {activeZone.protocolName[region]}
+                    </h3>
+                    <p style={{ margin: 0, color: "var(--muted)", maxWidth: "54ch" }}>
+                      {activeZone.summary[region]}
+                    </p>
+                  </div>
+
+                  <div className="protocol-metrics tabular">
                     <div>
-                      <span className="mono" style={{ color: "var(--muted)", display: "block" }}>Sessions</span>
-                      <strong>{activeConcern.sessions}</strong>
+                      <span className="eyebrow" style={{ display: "block" }}>Sessions</span>
+                      <strong>{activeZone.sessions}</strong>
                     </div>
                     <div>
-                      <span className="mono" style={{ color: "var(--muted)", display: "block" }}>Comfort</span>
-                      <strong>{activeConcern.painLevel}</strong>
+                      <span className="eyebrow" style={{ display: "block" }}>Comfort</span>
+                      <strong>{activeZone.comfort}</strong>
                     </div>
                     <div>
-                      <span className="mono" style={{ color: "var(--muted)", display: "block" }}>Indicative fee</span>
-                      <strong>{activeConcern.startingFee[currency]}</strong>
+                      <span className="eyebrow" style={{ display: "block" }}>Indicative fee</span>
+                      <strong>{activeZone.startingFee[currency]}</strong>
                     </div>
                   </div>
 
-                  <div style={{ marginTop: 22 }}>
-                    <span className="mono" style={{ color: "var(--muted)" }}>
-                      Expected Downtime Timeline
+                  <div>
+                    <span className="eyebrow" style={{ display: "block", marginBottom: 10 }}>
+                      Expected Recovery Timeline
                     </span>
-                    <div className="downtime-rail">
-                      {activeConcern.downtime.map((st) => (
-                        <div key={st.label} className="downtime-step">
-                          <span className="mono">{st.label}</span>
-                          <span className="intensity-dots" aria-label={`Recovery intensity ${st.intensity} of 3`}>
+                    <div className="downtime-row">
+                      {activeZone.downtime.map((d) => (
+                        <div key={d.label} className="downtime-pill-card">
+                          <strong style={{ fontSize: "0.82rem" }}>{d.label}</strong>
+                          <span className="dot-bar" aria-label={`Recovery intensity ${d.intensity} of 3`}>
                             {[1, 2, 3].map((n) => (
-                              <span
-                                key={n}
-                                className={`intensity-dot ${n <= st.intensity ? "filled" : ""}`}
-                              />
+                              <span key={n} className={`dot ${n <= d.intensity ? "on" : ""}`} />
                             ))}
                           </span>
-                          <span style={{ fontSize: "0.78rem", color: "var(--muted)", lineHeight: 1.35 }}>
-                            {st.note}
-                          </span>
+                          <span style={{ fontSize: "0.78rem", color: "var(--muted)" }}>{d.note}</span>
                         </div>
                       ))}
                     </div>
                   </div>
 
-                  <div className="hero-cta-row">
-                    <button type="button" className="btn-primary" onClick={() => setBookingOpen(true)}>
-                      Book {activeConcern.label}
+                  <div className="hero-cta-row" style={{ marginTop: 4 }}>
+                    <button type="button" className="pill-btn" onClick={() => setBookingOpen(true)}>
+                      Book {activeZone.label}
                     </button>
-                    <a href={quickWaUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost">
-                      Ask via WhatsApp
+                    <a href={quickWaUrl} target="_blank" rel="noopener noreferrer" className="text-link">
+                      Ask on WhatsApp
                     </a>
                   </div>
-                </div>
-
-                <div>
-                  {meta.allowBeforeAfter && activeConcern.showBeforeAfter ? (
-                    <>
-                      <span className="mono" style={{ color: "var(--muted)", display: "block", marginBottom: 10 }}>
-                        Clinical Lighting &amp; Framing Comparison
-                      </span>
-                      <BeforeAfterSlider
-                        beforeSrc={assetPath("/images/clinic-suite-before.webp")}
-                        afterSrc={assetPath("/images/clinic-suite-after.webp")}
-                        beforeLabel="Baseline light"
-                        afterLabel="Calibrated view"
-                        alt={activeConcern.label}
-                      />
-                      <p style={{ margin: "10px 0 0", fontSize: "0.78rem", color: "var(--muted)" }}>
-                        {activeConcern.beforeAfterCaption[region]}
-                      </p>
-                    </>
-                  ) : (
-                    <figure style={{ margin: 0 }}>
-                      <div
-                        style={{
-                          width: "100%",
-                          aspectRatio: "4 / 3",
-                          overflow: "hidden",
-                          border: "1px solid var(--hairline)",
-                          background: "var(--bg)"
-                        }}
-                      >
-                        <img
-                          src={assetPath(clinicConfig.treatmentImage)}
-                          alt={clinicConfig.treatmentImageAlt}
-                          width={1152}
-                          height={864}
-                          loading="lazy"
-                          decoding="async"
-                          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                        />
-                      </div>
-                      <figcaption className="mono" style={{ marginTop: 10, color: "var(--muted)" }}>
-                        {region === "UK_ASA"
-                          ? "ASA/CAP 12.12 mode: before and after imagery gated to private medical consultation."
-                          : activeConcern.beforeAfterCaption[region]}
-                      </figcaption>
-                    </figure>
-                  )}
                 </div>
               </div>
             </div>
           </section>
         )}
 
-        {/* 4-Step Patient Journey */}
-        <section id="journey" className="section-block">
-          <div className="shell">
-            <span className="mono" style={{ color: "var(--muted)" }}>Patient Pathway</span>
-            <h2 className="section-title">Calm, structured care from first inquiry.</h2>
-            <div className="journey-grid">
-              {clinicConfig.journey.map((item) => (
-                <div key={item.step} className="journey-cell">
-                  <span className="mono" style={{ color: "var(--accent)" }}>
-                    {item.step}
-                  </span>
-                  <h3 className="display" style={{ fontSize: "1.55rem", margin: "10px 0 8px" }}>
-                    {item.title}
-                  </h3>
-                  <p style={{ margin: 0, color: "var(--muted)", fontSize: "0.92rem" }}>
-                    {item.detail}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        {/* Aventura-Inspired Numbered Technology Carousel (01/04) */}
+        {activeTech && (
+          <section id="technology" className="section-block">
+            <div className="shell">
+              <span className="eyebrow">Clinical Technology</span>
+              <h2 className="section-title">
+                Registered instruments, <em>calm precision.</em>
+              </h2>
 
-        {/* Verified Reviews */}
+              <div className="tech-card">
+                <div className="tech-counter">
+                  {activeTech.index} / 0{clinicConfig.technologies.length}
+                </div>
+                <div>
+                  <span className="sage-pill">{activeTech.certification}</span>
+                  <h3 className="display" style={{ fontSize: "clamp(1.7rem, 2.8vw, 2.4rem)", margin: "12px 0 8px" }}>
+                    {activeTech.name}
+                  </h3>
+                  <p style={{ margin: "0 0 8px", color: "var(--muted)", maxWidth: "56ch" }}>
+                    {activeTech.summary}
+                  </p>
+                  <strong style={{ fontSize: "0.9rem" }}>{activeTech.benefit}</strong>
+                </div>
+                <div className="tech-controls">
+                  <button
+                    type="button"
+                    className="circle-btn"
+                    onClick={() => stepTech(-1)}
+                    aria-label="Previous technology"
+                  >
+                    <ArrowLeft size={18} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="circle-btn"
+                    onClick={() => stepTech(1)}
+                    aria-label="Next technology"
+                  >
+                    <ArrowRight size={18} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Arched Doctor Governance Card */}
+        {leadDoctor && (
+          <section id="doctor" className="section-block">
+            <div className="shell">
+              <span className="eyebrow">Medical Direction</span>
+              <h2 className="section-title">
+                Physician-led, <em>never hurried.</em>
+              </h2>
+
+              <div className="doctor-card">
+                <div className="doctor-arch">
+                  <img
+                    src={assetPath(leadDoctor.portrait)}
+                    alt={leadDoctor.name}
+                    width={720}
+                    height={960}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </div>
+                <div>
+                  <span className="sage-pill">
+                    <ShieldCheck size={14} aria-hidden="true" />
+                    <span>{leadDoctor.licenseByRegion[region]}</span>
+                  </span>
+                  <h3 className="display" style={{ fontSize: "clamp(2rem, 3.4vw, 2.9rem)", margin: "14px 0 6px" }}>
+                    {leadDoctor.name}
+                  </h3>
+                  <p style={{ margin: "0 0 14px", color: "var(--muted)" }}>
+                    {leadDoctor.role} · {leadDoctor.experienceYears}
+                  </p>
+                  <p style={{ margin: "0 0 22px", maxWidth: "54ch", fontSize: "1rem", lineHeight: 1.7 }}>
+                    {leadDoctor.philosophy}
+                  </p>
+                  <div className="hero-cta-row" style={{ marginTop: 0 }}>
+                    <button type="button" className="pill-btn" onClick={() => setBookingOpen(true)}>
+                      Consult with {leadDoctor.name}
+                    </button>
+                    <button type="button" className="text-link" style={{ background: "none", borderTop: 0, borderLeft: 0, borderRight: 0 }} onClick={() => setDoctorOpen(true)}>
+                      View full credentials
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Patient Reflections */}
         <section id="reviews" className="section-block">
           <div className="shell">
-            <span className="mono" style={{ color: "var(--muted)" }}>
-              Patient Reflections / {clinicConfig.ratingAggregate} ★
-            </span>
-            <h2 className="section-title">Unhurried care patients remember.</h2>
+            <span className="eyebrow">Patient Reflections · {clinicConfig.ratingAggregate} / 5.0</span>
+            <h2 className="section-title">
+              Rested results, <em>honest guidance.</em>
+            </h2>
             <div className="reviews-grid">
               {clinicConfig.reviews.map((r) => (
                 <article key={r.id} className="review-card">
-                  <p style={{ margin: 0, fontSize: "0.96rem", lineHeight: 1.7 }}>
+                  <p style={{ margin: 0, fontSize: "1rem", lineHeight: 1.7 }}>
                     &ldquo;{r.quote}&rdquo;
                   </p>
-                  <div style={{ borderTop: "1px solid var(--hairline)", paddingTop: 12 }}>
-                    <strong style={{ display: "block", fontSize: "0.9rem" }}>{r.author}</strong>
-                    <span className="mono" style={{ color: "var(--muted)" }}>
-                      {r.location} / {r.treatment}
+                  <div style={{ borderTop: "1px solid var(--line)", paddingTop: 14 }}>
+                    <strong style={{ display: "block", fontSize: "0.92rem" }}>{r.author}</strong>
+                    <span style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
+                      {r.location} · {r.treatment}
                     </span>
                   </div>
                 </article>
@@ -503,35 +515,31 @@ export function LuxuryClinicApp() {
       <footer className="site-footer">
         <div className="shell footer-inner">
           <div>
-            <span className="mono" style={{ display: "block" }}>
-              {clinicConfig.clinicName} / {meta.clinicAddress}
+            <span className="wordmark" style={{ fontSize: "1.2rem", display: "block" }}>
+              {clinicConfig.clinicName}
             </span>
-            <span style={{ color: "var(--muted)", fontSize: "0.84rem" }}>
-              {meta.phoneDisplay} · {meta.email}
+            <span style={{ fontSize: "0.84rem", color: "var(--muted)" }}>
+              {meta.clinicAddress} · {meta.phoneDisplay} · {meta.email}
             </span>
           </div>
-          <div style={{ display: "flex", gap: 18, fontSize: "0.88rem" }}>
-            <a href={quickWaUrl} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline" }}>
+          <div style={{ display: "flex", gap: 20, alignItems: "center" }}>
+            <a href={quickWaUrl} target="_blank" rel="noopener noreferrer" className="text-link">
               WhatsApp Concierge
             </a>
-            <button
-              type="button"
-              onClick={() => setBookingOpen(true)}
-              style={{ background: "none", border: 0, padding: 0, textDecoration: "underline", fontSize: "0.88rem" }}
-            >
+            <button type="button" className="pill-btn" onClick={() => setBookingOpen(true)}>
               Book Consultation
             </button>
           </div>
         </div>
       </footer>
 
-      {/* Sticky Mobile Bottom Bar */}
-      <div className="mobile-sticky-bar" aria-label="Quick mobile booking actions">
-        <a href={quickWaUrl} target="_blank" rel="noopener noreferrer" className="btn-ghost" style={{ width: "100%" }}>
+      {/* Sticky Mobile Pill Bar */}
+      <div className="mobile-sticky-bar" aria-label="Quick mobile booking">
+        <a href={quickWaUrl} target="_blank" rel="noopener noreferrer" className="pill-btn-soft" style={{ width: "100%" }}>
           <MessageCircle size={15} aria-hidden="true" />
           <span>WhatsApp</span>
         </a>
-        <button type="button" className="btn-primary" style={{ width: "100%" }} onClick={() => setBookingOpen(true)}>
+        <button type="button" className="pill-btn" style={{ width: "100%" }} onClick={() => setBookingOpen(true)}>
           <Calendar size={15} aria-hidden="true" />
           <span>Book Slot</span>
         </button>
@@ -541,7 +549,7 @@ export function LuxuryClinicApp() {
         open={bookingOpen}
         region={region}
         currency={currency}
-        defaultConcern={activeConcern?.label ?? "Pigmentation & Glow"}
+        defaultConcern={activeZone?.label ?? "Pigmentation & Glow"}
         onClose={() => setBookingOpen(false)}
       />
 

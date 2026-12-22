@@ -37,53 +37,46 @@ export function DoctorBioDrawer({ doctor, region, onClose, onBook }: DoctorBioDr
       className="drawer-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="doctor-drawer-title"
+      aria-labelledby="doc-title"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div className="drawer-panel">
-        <div className="drawer-topbar">
-          <span className="mono">Clinical Governance</span>
-          <button ref={closeRef} type="button" className="icon-btn" onClick={onClose}>
+        <div className="drawer-head">
+          <span className="eyebrow">Clinical Leadership</span>
+          <button ref={closeRef} type="button" className="pill-btn-soft" onClick={onClose}>
             <X size={14} aria-hidden="true" />
             <span>Close</span>
           </button>
         </div>
 
-        <div className="drawer-body">
-          <img
-            src={assetPath(doctor.portrait)}
-            alt={doctor.name}
-            width={720}
-            height={960}
-            style={{ width: 168, height: 224, objectFit: "cover", border: "1px solid var(--hairline)" }}
-          />
-          <div>
-            <h2 id="doctor-drawer-title" className="display" style={{ fontSize: "2rem", margin: 0 }}>
-              {doctor.name}
-            </h2>
-            <p style={{ margin: "6px 0 0", color: "var(--muted)" }}>{doctor.role}</p>
-            <p className="mono" style={{ margin: "10px 0 0", color: "var(--accent)" }}>
-              {doctor.licenseByRegion[region]}
-            </p>
-          </div>
-
-          <p style={{ margin: 0, lineHeight: 1.7 }}>{doctor.philosophy}</p>
-
-          <div style={{ borderTop: "1px solid var(--hairline)", paddingTop: 16 }}>
-            <span className="mono" style={{ color: "var(--muted)" }}>Training &amp; Fellowships</span>
-            <ul style={{ margin: "10px 0 0", paddingLeft: 18, lineHeight: 1.75 }}>
-              {doctor.fellowships.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-          </div>
-
-          <button type="button" className="btn-primary" onClick={onBook}>
-            Book with {doctor.name}
-          </button>
+        <div className="doctor-arch" style={{ maxWidth: 200 }}>
+          <img src={assetPath(doctor.portrait)} alt={doctor.name} width={720} height={960} />
         </div>
+
+        <div>
+          <h2 id="doc-title" className="display" style={{ fontSize: "2.2rem", margin: 0 }}>
+            {doctor.name}
+          </h2>
+          <p style={{ margin: "4px 0 10px", color: "var(--muted)" }}>{doctor.role}</p>
+          <span className="sage-pill">{doctor.licenseByRegion[region]}</span>
+        </div>
+
+        <p style={{ margin: 0, lineHeight: 1.7 }}>{doctor.philosophy}</p>
+
+        <div style={{ borderTop: "1px solid var(--line)", paddingTop: 18 }}>
+          <span className="eyebrow">Training &amp; Fellowships</span>
+          <ul style={{ margin: "10px 0 0", paddingLeft: 18, lineHeight: 1.75 }}>
+            {doctor.fellowships.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+        </div>
+
+        <button type="button" className="pill-btn" onClick={onBook}>
+          Book with {doctor.name}
+        </button>
       </div>
     </div>
   );

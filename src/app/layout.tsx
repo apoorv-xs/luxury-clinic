@@ -1,27 +1,20 @@
 import type { Metadata } from "next";
-import { Instrument_Serif, Plus_Jakarta_Sans, Space_Mono } from "next/font/google";
+import { Cormorant_Garamond, Figtree } from "next/font/google";
 import { clinicConfig } from "@/config/site.config";
 import "./globals.css";
 
-const instrumentSerif = Instrument_Serif({
+const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
-  weight: ["400"],
+  weight: ["400", "500", "600"],
   style: ["normal", "italic"],
   variable: "--font-display",
   display: "swap"
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
+const figtree = Figtree({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   variable: "--font-sans",
-  display: "swap"
-});
-
-const spaceMono = Space_Mono({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-mono",
   display: "swap"
 });
 
@@ -41,7 +34,7 @@ export const metadata: Metadata = {
         url: OG_IMAGE_URL,
         width: 1200,
         height: 630,
-        alt: `${clinicConfig.clinicName} sanctuary reception`
+        alt: `${clinicConfig.clinicName} porcelain editorial portrait`
       }
     ]
   },
@@ -63,13 +56,9 @@ export default function RootLayout({
     <html
       lang="en"
       data-theme="day"
-      className={`${instrumentSerif.variable} ${plusJakarta.variable} ${spaceMono.variable}`}
+      className={`${cormorant.variable} ${figtree.variable}`}
       suppressHydrationWarning
     >
-      <head>
-        <link rel="preload" as="image" href="/luxury-clinic/images/clinic-treatment.webp" />
-        <link rel="preload" as="image" href="/luxury-clinic/images/clinic-hero.webp" />
-      </head>
       <body>
         <script
           dangerouslySetInnerHTML={{
