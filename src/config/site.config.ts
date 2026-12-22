@@ -253,7 +253,7 @@ export const clinicConfig: ClinicConfig = {
       downtime: [
         { label: "Day 0", note: "Light flush, 2h", intensity: 1 },
         { label: "Days 1-3", note: "Gentle cleanser", intensity: 0 },
-        { label: "Days 4-7", note: "Even luster", intensity: 0 },
+        { label: "Days 4-7", note: "Even tone, normal routine", intensity: 0 },
         { label: "Week 8", note: "Clearer complexion", intensity: 0 }
       ]
     },

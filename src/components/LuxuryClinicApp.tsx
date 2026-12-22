@@ -31,6 +31,7 @@ export function LuxuryClinicApp() {
   const [techIndex, setTechIndex] = useState<number>(0);
   const [bookingOpen, setBookingOpen] = useState(false);
   const [doctorOpen, setDoctorOpen] = useState(false);
+  const [showMobileBar, setShowMobileBar] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   const meta = clinicConfig.regionMeta[region];
@@ -44,6 +45,13 @@ export function LuxuryClinicApp() {
   useEffect(() => {
     const initial = document.documentElement.getAttribute("data-theme");
     if (initial === "night" || initial === "day") setTheme(initial);
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => setShowMobileBar(window.scrollY > 360);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   useEffect(() => {
@@ -142,10 +150,10 @@ export function LuxuryClinicApp() {
             <button
               type="button"
               className="pill-btn desktop-only"
-              style={{ minHeight: 40, padding: "8px 20px", fontSize: "0.82rem" }}
+              style={{ minHeight: 40, padding: "8px 22px", fontSize: "0.82rem" }}
               onClick={() => setBookingOpen(true)}
             >
-              Book Consultation
+              Book
             </button>
           </div>
         </div>
@@ -184,12 +192,18 @@ export function LuxuryClinicApp() {
               </div>
 
               <div className="hero-trust-row">
-                <span className="sage-pill">
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                   <Star size={13} fill="currentColor" aria-hidden="true" />
-                  <span className="tabular">{clinicConfig.ratingAggregate}</span>
-                  <span>({clinicConfig.reviewCount})</span>
+                  <span className="tabular">{clinicConfig.ratingAggregate} stars</span>
                 </span>
-                {leadDoctor && <span>Led by {leadDoctor.name}, MD</span>}
+                <span aria-hidden="true">·</span>
+                <span>312 Google reviews</span>
+                {leadDoctor && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>Led by {leadDoctor.name}, MD</span>
+                  </>
+                )}
               </div>
             </div>
 
@@ -214,8 +228,7 @@ export function LuxuryClinicApp() {
             <div className="shell">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16 }}>
                 <div>
-                  <span className="eyebrow">Interactive Consultation</span>
-                  <h2 className="section-title">
+                  <h2 className="section-title" style={{ marginTop: 0 }}>
                     What would you like to <em>highlight?</em>
                   </h2>
                 </div>
@@ -238,82 +251,44 @@ export function LuxuryClinicApp() {
 
               <div className="zone-layout soft-reveal">
                 <div className="zone-map-card">
-                  <svg
-                    viewBox="0 0 300 320"
-                    className="zone-svg"
-                    role="img"
-                    aria-label="Interactive facial and smile consultation zones 1 through 7"
-                  >
-                    <path
-                      d="M150 28 C96 28 66 78 68 144 C70 210 104 268 150 280 C196 268 230 210 232 144 C234 78 204 28 150 28 Z"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeOpacity="0.28"
-                      strokeWidth="1.5"
+                  <div className="zone-portrait-stage" role="group" aria-label="Interactive facial and smile consultation zones 1 through 7">
+                    <img
+                      src={assetPath(clinicConfig.heroImage)}
+                      alt="Editorial facial consultation zone reference"
+                      width={960}
+                      height={1200}
+                      loading="lazy"
+                      decoding="async"
+                      className="zone-portrait-bg"
                     />
-                    <path
-                      d="M104 126 Q118 118 132 126 M168 126 Q182 118 196 126"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeOpacity="0.26"
-                      strokeWidth="1.4"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M150 128 L146 168 Q150 174 156 170"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeOpacity="0.22"
-                      strokeWidth="1.2"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M128 204 Q150 216 172 204"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeOpacity="0.28"
-                      strokeWidth="1.4"
-                      strokeLinecap="round"
-                    />
+                    <div className="zone-portrait-scrim" aria-hidden="true" />
                     {clinicConfig.zones.map((z) => {
                       const active = z.id === activeZone.id;
+                      const pinPositions: Record<string, { left: string; top: string }> = {
+                        scalp: { left: "50%", top: "17%" },
+                        forehead: { left: "46%", top: "26%" },
+                        undereye: { left: "39%", top: "36%" },
+                        cheeks: { left: "52%", top: "39%" },
+                        texture: { left: "40%", top: "43%" },
+                        smile: { left: "45%", top: "46%" },
+                        jawline: { left: "57%", top: "48%" }
+                      };
+                      const pos = pinPositions[z.id] ?? { left: "50%", top: "50%" };
                       return (
-                        <g
+                        <button
                           key={z.id}
-                          style={{ cursor: "pointer" }}
-                          onClick={() => setActiveZoneId(z.id)}
-                          role="button"
-                          tabIndex={0}
+                          type="button"
+                          className={`zone-pin ${active ? "active" : ""}`}
+                          style={{ left: pos.left, top: pos.top }}
+                          aria-pressed={active}
                           aria-label={`Zone ${z.number}: ${z.label}`}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              setActiveZoneId(z.id);
-                            }
-                          }}
+                          onClick={() => setActiveZoneId(z.id)}
                         >
-                          <circle
-                            cx={z.pinX}
-                            cy={z.pinY}
-                            r={active ? 16 : 13}
-                            fill={active ? "var(--accent)" : "var(--bg)"}
-                            stroke="var(--accent)"
-                            strokeWidth="1.5"
-                          />
-                          <text
-                            x={z.pinX}
-                            y={z.pinY + 4}
-                            textAnchor="middle"
-                            fontSize="12"
-                            fontWeight="600"
-                            fill={active ? "var(--accent-ink)" : "var(--ink)"}
-                          >
-                            {z.number}
-                          </text>
-                        </g>
+                          {z.number}
+                        </button>
                       );
                     })}
-                  </svg>
+                  </div>
                   <span style={{ fontSize: "0.82rem", color: "var(--muted)" }}>
                     Select a pin to preview recovery timing &amp; indicative fee.
                   </span>
@@ -396,8 +371,7 @@ export function LuxuryClinicApp() {
         {activeTech && (
           <section id="technology" className="section-block">
             <div className="shell">
-              <span className="eyebrow">Clinical Technology</span>
-              <h2 className="section-title">
+              <h2 className="section-title" style={{ marginTop: 0 }}>
                 Registered instruments, <em>calm precision.</em>
               </h2>
 
@@ -442,8 +416,7 @@ export function LuxuryClinicApp() {
         {leadDoctor && (
           <section id="doctor" className="section-block">
             <div className="shell">
-              <span className="eyebrow">Medical Direction</span>
-              <h2 className="section-title">
+              <h2 className="section-title" style={{ marginTop: 0 }}>
                 Physician-led, <em>never hurried.</em>
               </h2>
 
@@ -489,8 +462,7 @@ export function LuxuryClinicApp() {
         {/* Patient Reflections */}
         <section id="reviews" className="section-block">
           <div className="shell">
-            <span className="eyebrow">Patient Reflections · {clinicConfig.ratingAggregate} / 5.0</span>
-            <h2 className="section-title">
+            <h2 className="section-title" style={{ marginTop: 0 }}>
               Rested results, <em>honest guidance.</em>
             </h2>
             <div className="reviews-grid">
@@ -533,8 +505,8 @@ export function LuxuryClinicApp() {
         </div>
       </footer>
 
-      {/* Sticky Mobile Pill Bar */}
-      <div className="mobile-sticky-bar" aria-label="Quick mobile booking">
+      {/* Sticky Mobile Pill Bar (scroll-gated past hero) */}
+      <div className={`mobile-sticky-bar ${showMobileBar ? "visible" : ""}`} aria-label="Quick mobile booking">
         <a href={quickWaUrl} target="_blank" rel="noopener noreferrer" className="pill-btn-soft" style={{ width: "100%" }}>
           <MessageCircle size={15} aria-hidden="true" />
           <span>WhatsApp</span>
