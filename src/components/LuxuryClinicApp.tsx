@@ -494,13 +494,21 @@ export function LuxuryClinicApp() {
               {meta.clinicAddress} · {meta.phoneDisplay} · {meta.email}
             </span>
           </div>
-          <div style={{ display: "flex", gap: 20, alignItems: "center" }}>
+          <div style={{ display: "flex", gap: 20, alignItems: "center", flexWrap: "wrap" }}>
             <a href={quickWaUrl} target="_blank" rel="noopener noreferrer" className="text-link">
               WhatsApp Concierge
             </a>
             <button type="button" className="pill-btn" onClick={() => setBookingOpen(true)}>
               Book Consultation
             </button>
+            <a
+              href="https://apoorv-xs.vercel.app/sprint"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ fontSize: "0.78rem", color: "var(--muted)", textDecoration: "none", opacity: 0.8 }}
+            >
+              Built by Apoorv A S | 48h build
+            </a>
           </div>
         </div>
       </footer>
